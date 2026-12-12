@@ -208,6 +208,17 @@ in
       ) (attrNames cfg.user.envVariables)
       ++ lib.map ({ managedBy, ... }: managedBy) (attrValues cfg.user.agents);
 
+    # `launchctl setenv` doesn't persist across reboots, so set them in an
+    # agent that runs at login (and whenever the variables change)
+    launchd.user.agents.launchd-user-env-variables = mkIf (cfg.user.envVariables != { }) {
+      managedBy = showOption [ "launchd" "user" "envVariables" ];
+      serviceConfig.ProgramArguments = [
+        "/bin/launchctl"
+        "setenv"
+      ] ++ concatLists (mapAttrsToList (name: value: [ name value ]) cfg.user.envVariables);
+      serviceConfig.RunAtLoad = true;
+    };
+
     environment.launchAgents = mapAttrs' toEnvironmentText cfg.agents;
     environment.launchDaemons = mapAttrs' toEnvironmentText cfg.daemons;
 

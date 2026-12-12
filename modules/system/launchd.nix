@@ -11,8 +11,8 @@ let
     mkTextDerivation = pkgs.writeText;
   };
 
-  launchdVariables = prefix: mapAttrsToList (name: value: ''
-    ${prefix} launchctl setenv ${name} '${value}'
+  launchdVariables = mapAttrsToList (name: value: ''
+    launchctl setenv ${name} '${value}'
   '');
 
   launchdActivation = basedir: target: ''
@@ -102,7 +102,7 @@ in
       # Set up launchd services in /Library/LaunchAgents and /Library/LaunchDaemons
       echo "setting up launchd services..." >&2
 
-      ${concatStringsSep "\n" (launchdVariables "" config.launchd.envVariables)}
+      ${concatStringsSep "\n" (launchdVariables config.launchd.envVariables)}
 
       ${concatMapStringsSep "\n" (attr: launchdActivation "LaunchAgents" attr.target) launchAgents}
       ${concatMapStringsSep "\n" (attr: launchdActivation "LaunchDaemons" attr.target) launchDaemons}
@@ -136,15 +136,11 @@ in
 
     system.activationScripts.userLaunchd.text = let
       user = lib.escapeShellArg config.system.primaryUser;
-    in lib.optionalString (config.launchd.user.envVariables != { } || userLaunchAgents != [ ]) ''
+    in lib.optionalString (userLaunchAgents != [ ]) ''
       # Set up user launchd services in ~/Library/LaunchAgents
       echo "setting up user launchd services..."
 
-      ${concatStringsSep "\n" (launchdVariables ''launchctl asuser "$(id -u -- ${user})" sudo --user=${user} --'' config.launchd.user.envVariables)}
-
-      ${optionalString (builtins.length userLaunchAgents > 0) ''
       sudo --user=${user} -- mkdir -p ~${user}/Library/LaunchAgents
-      ''}
       ${concatMapStringsSep "\n" (attr: userLaunchdActivation attr.target) userLaunchAgents}
     '' + ''
       # Remove user launchd services the new generation no longer has, even when it has none

@@ -8,7 +8,7 @@
     developerDir=${config.environment.variables.DEVELOPER_DIR}
     echo checking DEVELOPER_DIR in shell and launchd environments >&2
     grep -F "export DEVELOPER_DIR=\"$developerDir\"" ${config.system.build.setEnvironment}
-    grep -F "launchctl setenv DEVELOPER_DIR '$developerDir'" ${config.out}/activate
+    grep -F "<string>$developerDir</string>" ${config.out}/user/Library/LaunchAgents/org.nixos.launchd-user-env-variables.plist
 
     expectBlocked() {
       tool=$1
